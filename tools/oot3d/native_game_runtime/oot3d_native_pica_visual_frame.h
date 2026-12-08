@@ -238,6 +238,12 @@ struct Oot3dPicaVisualTransitionOptions {
     // moves toward the current camera. Without a camera measure both keep
     // the old behaviour (current-only drawn as is, previous-only absent).
     bool CarryUnmatched = false;
+    // Strictly between the endpoints, a matched draw whose vertex shader has
+    // no known texture coordinate sources keeps the current frame's vertex
+    // values (its uniforms still interpolate). Any of its attributes may be
+    // an atlas UV, and blending two cells samples the texels between them:
+    // the MM3D White Boe mist drew whole rectangles (08/12).
+    bool HoldUntrackedVertexValues = false;
 };
 
 struct Oot3dPicaVisualUnmatchedStats {

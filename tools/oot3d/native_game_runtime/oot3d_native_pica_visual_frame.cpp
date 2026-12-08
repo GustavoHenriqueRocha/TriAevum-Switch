@@ -2344,6 +2344,27 @@ void ApplyVisualUnmatchedCarry(const Oot3dPicaVisualFrame& previous, const Oot3d
     }
 }
 
+// Oot3dPicaVisualTransitionOptions::HoldUntrackedVertexValues.
+bool KnowsVertexTextureCoordinates(const Oot3dPicaVulkanDrawPlan& draw) {
+    const auto& program = draw.VertexShader.TemporalProgram;
+    if (!program) return false;
+    for (const auto& coordinate : program->Hooks.TextureCoordinates)
+        if (coordinate.Available()) return true;
+    return false;
+}
+
+void HoldUntrackedVertexValues(const Oot3dPicaVisualFrame& current, std::vector<VisualDrawDeltaFlags>& deltas) {
+    for (size_t i = 0; i < deltas.size() && i < current.Draws.size(); ++i) {
+        auto& delta = deltas[i];
+        if (!(delta.PerVertex || delta.PerInstanceVertex) || KnowsVertexTextureCoordinates(current.Draws[i]))
+            continue;
+        delta.PerVertex = false;
+        delta.PerInstanceVertex = false;
+        delta.Continuous = delta.VertexUniforms || delta.FragmentUniforms || delta.Viewport ||
+                           delta.BlendConstantColor || delta.LightBinding;
+    }
+}
+
 } // namespace
 
 struct Oot3dPicaPreparedVisualTransition::Impl {
@@ -2396,6 +2417,7 @@ bool Oot3dPicaPreparedVisualTransition::Prepare(
     const auto analysisStart = std::chrono::steady_clock::now();
     mImpl->Transition = AnalyzeVisualTransitionWithMatching(
         previous, current, mImpl->Matching, &mImpl->DrawDeltas, &mImpl->TopTargetDeltas);
+    if (mImpl->Options.HoldUntrackedVertexValues) HoldUntrackedVertexValues(current, mImpl->DrawDeltas);
     const auto finished = std::chrono::steady_clock::now();
     if (timing != nullptr) {
         timing->MatchingNanoseconds += static_cast<uint64_t>(

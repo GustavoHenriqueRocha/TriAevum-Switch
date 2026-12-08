@@ -1393,6 +1393,27 @@ int main() {
     preparedTransition.Reset();
     Require(!preparedTransition.Ready(),
             "prepared visual transition reset retained stale state");
+    // MM3D, Snowhead Temple (08/12): the White Boe mist drew whole
+    // rectangles in the in-between frame at 60 FPS. Its shader has no known
+    // texture coordinate sources, and its CPU-written vertices were blended,
+    // UVs included, between atlas cells.
+    {
+        auto before = *previousFrame;
+        auto after = *currentFrame;
+        before.Draws[0].VertexShader.TemporalProgram.reset();
+        after.Draws[0].VertexShader.TemporalProgram.reset();
+        Oot3dNativeGame::Oot3dPicaVisualTransitionOptions options;
+        options.HoldUntrackedVertexValues = true;
+        Oot3dNativeGame::Oot3dPicaPreparedVisualTransition hold;
+        hold.SetOptions(options);
+        Oot3dNativeGame::Oot3dPicaVisualFrameViewSample held;
+        Require(hold.Prepare(before, after) && hold.Sample(before, after, 0.5F, held) &&
+                    held.Draws.size() == 1U && !held.Draws[0].HasVertexBindingOverrides &&
+                    held.InterpolatedPerVertexDraws == 0U &&
+                    held.InterpolatedPerInstanceVertexDraws == 0U &&
+                    held.Draws[0].VertexUniforms.has_value(),
+                "a draw without known texture coordinates blended its vertex values");
+    }
 
     cachedPlan.CommandListOffsetWords += 1U;
     Require(Oot3dNativeGame::AreOot3dPicaVisualDrawsCompatible(

@@ -3347,6 +3347,12 @@ GUARDS = [
           "tools/oot3d/native_game_runtime/oot3d_switch_rom_import.cpp",
           r'if \(!failure\.empty\(\)\) \{.*?return false;\s+\}.*?if \(\*button & HidNpadButton_Y\) \{\s+try \{\s+ri::RemoveSource\(plan->Input\);',
           forbid=r'RemoveSource\((?!plan->Input\);)'),
+    # --- 08/12: névoa dos White Boes do MM3D em retângulos a 60 (UV de atlas interpolado) ---
+    Guard("fps60: desenho sem coordenadas de textura conhecidas pode segurar os vértices do quadro atual (perfil de título; no OoT3D desligado, config/interp_hold_untracked = 1 liga para A/B)",
+          "tools/oot3d/native_game_runtime/oot3d_native_a32_window_setup.cpp",
+          r'transitionOptions\.HoldUntrackedVertexValues = titleProfile\.HoldUntrackedVertexValues;\s+'
+          r'if \(const auto text =\s+readText\("interp_hold_untracked", "TRIAEVUM_INTERP_HOLD_UNTRACKED"\)\)',
+          test="oot3d_native_pica_vulkan_plan_tests: a draw without known texture coordinates blended its vertex values"),
 ]
 
 # Native VFP overrides that cost more than the translation: they must stay

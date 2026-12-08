@@ -1898,6 +1898,7 @@ bool NativeA32WindowSession::RunFrame() {
           const auto options = preparedVisualTransition.Options();
           perf << " exact_step=" << (options.ExactStep ? 1 : 0)
                << " carry_unmatched=" << (options.CarryUnmatched ? 1 : 0)
+               << " hold_untracked=" << (options.HoldUntrackedVertexValues ? 1 : 0)
                << " transitions=" << transitions
                << " trans_unmatched=" << (now.WithUnmatched - before.WithUnmatched)
                << " unmatched_prev=" << perTransition(now.UnmatchedPrevious, before.UnmatchedPrevious)

@@ -88,6 +88,12 @@ struct CtrTitleProfile {
     // devkitPro não informa. Só testado no OoT3D; em outro título o sensor
     // fica desligado e o movimento segue só o que o SDL informar.
     bool SwitchConsoleMotion = true;
+    // 60 FPS interpolado: desenho cujo shader não tem as coordenadas de
+    // textura conhecidas (só o layout Cmb do OoT3D as tem) fica com os
+    // vértices do quadro atual no quadro do meio. Partícula com UV de atlas
+    // escrito pela CPU virava retângulo (névoa dos White Boes no MM3D, 08/12).
+    // O OoT3D segue interpolando como sempre.
+    bool HoldUntrackedVertexValues = false;
     // Fronteira de quadro: no OoT3D, pelos PCs de sempre (Zelda não muda).
     CtrFrameBoundarySource FrameBoundary =
         CtrFrameBoundarySource::Oot3dGuestPcs;
