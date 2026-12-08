@@ -732,6 +732,16 @@ Layout `fixed` (padrão, `oot3d_switch_thread_layout.h`, aplicado por `--wrap=pt
   e seguem até a nova. Teste de host com câmera girando sobre peças cortadas por frustum mostra o
   defeito sem console (`oot3d_native_pica_visual_cull_tests`). A 30 FPS sem interpolação o problema
   não existe — se um defeito visual some a 30, comece pela interpolação.
+- **UV de atlas não se interpola; shader desconhecido segura os vértices** (MM3D, 08/12/2026): a névoa
+  dos White Boes saía em retângulos só nos intermediários. O efeito escreve na CPU vértices com UV de
+  uma folha de sprites; o meio de duas células não tem borda transparente. A proteção
+  (`IsPicaVertexInputContinuousForPresentation`) só conhece as coordenadas de textura do layout Cmb do
+  OoT3D, então em outro shader tudo era interpolado. Regra genérica: desenho cujo shader não tem as
+  coordenadas de textura conhecidas fica com os vértices do quadro atual no intermediário (os uniforms
+  seguem interpolados; a partícula anda a 30). `HoldUntrackedVertexValues` no perfil de título,
+  `config/interp_hold_untracked` = 0 desfaz (MM3D-Switch 9b8f5514). O mm3d-dekui faz o caminho caro:
+  25 casos de partícula sob medida. A/B que separa: o defeito some com `config/fps60` desligado e
+  aparece em parte dos prints da mesma cena (só os intermediários erram).
 
 ### 4.6 Heap sem fragmentação
 
@@ -1268,6 +1278,13 @@ Um congelamento (imagem parada, nada no `crash_reports`) não tem pilha. Receita
 3. Cache de shaders quente nas duas pontas (a primeira passada compila).
 4. Uma variável por vez, por arquivo em `config/` (quase tudo tem chave de A/B) — sem recompilar.
 5. Para lógica, olhar `guest` e `game_cpu`; para GPU, `glperf`; para áudio, `device_hz` e ocultações.
+6. **Perfil pesado muda o que mede** (MM3D, 08/12/2026): com `config/guest_spike_ms` (perfil de todos
+   os blocos) o jogo caiu a ~16 fps e o fps60 parou de interpolar (`interp_frames=0`): a rodada "60"
+   virou igual à de 30. Para comparar modos, comece pelos campos do `perf.txt` (custo zero) e confira
+   `interp_frames`/`step_frames` antes de confiar num perfil.
+7. **Área sozinha antes de caçar perda de tour** (MM3D, 08/12/2026): a Great Bay Coast perdia 28 quadros
+   no tour das pesadas a 60 e, com roteiro só dela, ficou 60,0 sem picos (resolução 3x e 1x). Perda que
+   só aparece no tour depende do que veio antes ou oscila; repetir antes de investir.
 
 ---
 
